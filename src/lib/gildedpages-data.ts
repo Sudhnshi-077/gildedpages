@@ -106,3 +106,21 @@ export function loadLocalJournal(): ReadingData | null {
 export function clearLocalJournal() {
   try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
 }
+
+const SAMPLE_BOOK_IDS = new Set(DEMO_DATA.books.map((book) => book.id));
+const SAMPLE_QUOTE_IDS = new Set(DEMO_DATA.quotes.map((quote) => quote.id));
+
+/** Removes only the built-in sample books, quotes and sessions. Anything the reader added stays. */
+export function withoutSamples(data: ReadingData): ReadingData {
+  return {
+    ...data,
+    books: data.books.filter((book) => !SAMPLE_BOOK_IDS.has(book.id)),
+    quotes: data.quotes.filter((quote) => !SAMPLE_QUOTE_IDS.has(quote.id) && !SAMPLE_BOOK_IDS.has(quote.bookId)),
+    sessions: data.sessions.filter((session) => !session.id.startsWith("demo-session-") && !SAMPLE_BOOK_IDS.has(session.bookId)),
+  };
+}
+
+/** A fresh journal for a new reader, using their own name. */
+export function newJournalFor(name: string): ReadingData {
+  return { ...DEMO_DATA, name: name || "Reader" };
+}

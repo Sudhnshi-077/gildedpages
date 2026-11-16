@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!supabase) return notConfigured;
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: window.location.origin },
+          options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
         });
         return error?.message ?? null;
       },
@@ -95,4 +95,13 @@ export function useAuth(): AuthValue {
   const value = useContext(AuthContext);
   if (!value) throw new Error("useAuth must be used inside <AuthProvider>");
   return value;
+}
+
+export function getDisplayName(user: User | null): string {
+  if (!user) return "Reader";
+  const meta = user.user_metadata ?? {};
+  const full = String(meta['full_name'] || meta['name'] || "").trim();
+  if (full) return full.split(" ")[0]!;
+  const word = (user.email ?? "").split("@")[0]!.replace(/[._\-+0-9]+/g, " ").trim().split(" ")[0];
+  return word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : "Reader";
 }
