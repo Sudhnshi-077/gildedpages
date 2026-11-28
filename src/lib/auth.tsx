@@ -35,6 +35,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     // Keep in sync when someone signs in or out (including in another tab).
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (_event === "PASSWORD_RECOVERY" && window.location.pathname !== "/reset-password") {
+        window.location.replace("/reset-password");
+        return;
+      }
       setUser(session?.user ?? null);
       setLoading(false);
     });
@@ -65,7 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!supabase) return notConfigured;
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
+          options: {
+            redirectTo: window.location.origin,
+            queryParams: { prompt: "select_account" },
+          },
         });
         return error?.message ?? null;
       },
@@ -100,8 +107,12 @@ export function useAuth(): AuthValue {
 export function getDisplayName(user: User | null): string {
   if (!user) return "Reader";
   const meta = user.user_metadata ?? {};
-  const full = String(meta['full_name'] || meta['name'] || "").trim();
+  const full = String(meta["full_name"] || meta["name"] || "").trim();
   if (full) return full.split(" ")[0]!;
-  const word = (user.email ?? "").split("@")[0]!.replace(/[._\-+0-9]+/g, " ").trim().split(" ")[0];
+  const word = (user.email ?? "")
+    .split("@")[0]!
+    .replace(/[._\-+0-9]+/g, " ")
+    .trim()
+    .split(" ")[0];
   return word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : "Reader";
 }
